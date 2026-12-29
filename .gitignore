@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Datenbank-Zugang, nicht ins Repo
+.env.db

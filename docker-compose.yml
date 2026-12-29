@@ -10,6 +10,11 @@ services:
     stop_signal: SIGINT
     volumes:
       - data:/convex/data
+    # Database access (POSTGRES_URL), see .env.db.
+    env_file: .env.db
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       - DISABLE_BEACON=true
       # How the backend reaches itself, e.g. to verify sign-in tokens. Browsers
@@ -21,15 +26,32 @@ services:
       interval: 5s
       start_period: 10s
 
+  # Stores everything the backend keeps. Not reachable from outside.
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: .env.db
+    volumes:
+      - convexdb:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U convex -d convex
+      interval: 5s
+      start_period: 10s
+
   web:
     build:
       context: .
       target: web
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "80:80"
+      # Bound to the LAN address, because tailscale serve holds port 443 on the host.
+      - "${HTTPS_IP:-0.0.0.0}:443:443"
+    # Caddy gets its certificate for SITE_ADDRESS (a domain) automatically.
+    volumes:
+      - caddy:/data
     environment:
-      - SITE_ADDRESS=:80
+      - SITE_ADDRESS=${SITE_ADDRESS:-:80}
     depends_on:
       backend:
         condition: service_healthy
@@ -46,3 +68,5 @@ services:
 
 volumes:
   data:
+  convexdb:
+  caddy:

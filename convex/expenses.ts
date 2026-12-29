@@ -8,7 +8,7 @@ import {
   requireMember,
 } from "./model/access";
 import { requireAmount, requireDate, requireText } from "./model/validation";
-import { expenseCategory } from "./schema";
+import { expenseCategory, expenseShare } from "./schema";
 
 const expenseFields = {
   title: v.string(),
@@ -17,6 +17,7 @@ const expenseFields = {
   category: v.optional(expenseCategory),
   paidBy: v.id("members"),
   participantIds: v.array(v.id("members")),
+  shares: v.optional(v.array(expenseShare)),
 };
 
 type ExpenseInput = {
@@ -26,7 +27,28 @@ type ExpenseInput = {
   category?: Infer<typeof expenseCategory>;
   paidBy: Id<"members">;
   participantIds: Id<"members">[];
+  shares?: Infer<typeof expenseShare>[];
 };
+
+/** Individual amounts must add up to the total exactly. */
+function requireShares(
+  shares: Infer<typeof expenseShare>[],
+  amountCents: number,
+) {
+  if (new Set(shares.map((s) => s.memberId)).size !== shares.length) {
+    throw new ConvexError("Eine Person ist doppelt aufgeführt.");
+  }
+  if (shares.some((s) => !Number.isInteger(s.cents) || s.cents < 0)) {
+    throw new ConvexError("Die Beträge dürfen nicht negativ sein.");
+  }
+  const sum = shares.reduce((total, s) => total + s.cents, 0);
+  if (sum !== amountCents) {
+    throw new ConvexError(
+      "Die einzelnen Beträge ergeben zusammen nicht den Gesamtbetrag.",
+    );
+  }
+  return shares;
+}
 
 /**
  * Removed members can't be added to an expense, but may stay on one they are
@@ -40,7 +62,11 @@ async function validateExpense(
 ) {
   const { amountCents, paidBy } = args;
   requireAmount(amountCents);
-  const participantIds = [...new Set(args.participantIds)];
+  // With individual amounts, the people with a share are the participants.
+  const shares = args.shares && requireShares(args.shares, amountCents);
+  const participantIds = shares
+    ? shares.map((s) => s.memberId)
+    : [...new Set(args.participantIds)];
   if (participantIds.length === 0) {
     throw new ConvexError("Wähle mindestens eine beteiligte Person aus.");
   }
@@ -63,6 +89,7 @@ async function validateExpense(
     category: args.category,
     paidBy,
     participantIds,
+    shares,
   };
 }
 

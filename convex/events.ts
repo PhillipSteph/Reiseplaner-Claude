@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { DEFAULT_TIME_ZONE, toInstant } from "./model/time";
 import { findMember, requireInGroup, requireMember } from "./model/access";
@@ -12,6 +12,7 @@ import {
 const eventFields = {
   title: v.string(),
   startsAt: v.string(),
+  endsAt: v.optional(v.string()),
   timeZone: v.optional(v.string()),
   location: v.optional(v.string()),
   description: v.optional(v.string()),
@@ -20,13 +21,22 @@ const eventFields = {
 function validateEvent(args: {
   title: string;
   startsAt: string;
+  endsAt?: string;
   timeZone?: string;
   location?: string;
   description?: string;
 }) {
+  const startsAt = requireDateTime(args.startsAt, "Der Zeitpunkt");
+  const endsAt = args.endsAt
+    ? requireDateTime(args.endsAt, "Das Ende")
+    : undefined;
+  if (endsAt !== undefined && endsAt < startsAt) {
+    throw new ConvexError("Das Ende darf nicht vor dem Start liegen.");
+  }
   return {
     title: requireText(args.title, "Der Titel"),
-    startsAt: requireDateTime(args.startsAt, "Der Zeitpunkt"),
+    startsAt,
+    endsAt,
     timeZone: args.timeZone ? requireTimeZone(args.timeZone) : undefined,
     location: optionalText(args.location, "Der Ort", 200),
     description: optionalText(args.description, "Die Beschreibung"),
@@ -48,17 +58,24 @@ export const list = query({
       .query("events")
       .withIndex("by_groupId_and_startsAt", (q) => q.eq("groupId", me.groupId))
       .collect();
-    // Local times of different zones only compare as points in time.
+    // Local times of different zones only compare as points in time. A
+    // multi-day event counts as upcoming until it has ended.
     const sorted = events
-      .map((event) => ({
-        event,
-        instant: toInstant(event.startsAt, event.timeZone ?? groupZone),
-      }))
+      .map((event) => {
+        const zone = event.timeZone ?? groupZone;
+        return {
+          event,
+          instant: toInstant(event.startsAt, zone),
+          endInstant: toInstant(event.endsAt ?? event.startsAt, zone),
+        };
+      })
       .sort((a, b) => a.instant - b.instant);
     return {
-      upcoming: sorted.filter((e) => e.instant >= args.now).map((e) => e.event),
+      upcoming: sorted
+        .filter((e) => e.endInstant >= args.now)
+        .map((e) => e.event),
       past: sorted
-        .filter((e) => e.instant < args.now)
+        .filter((e) => e.endInstant < args.now)
         .map((e) => e.event)
         .reverse(),
     };

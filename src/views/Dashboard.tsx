@@ -7,6 +7,7 @@ import {
   daysBetween,
   formatCents,
   formatDate,
+  formatEventDays,
   formatEventTime,
 } from "../lib/format";
 import { useGroup } from "../lib/group";
@@ -103,7 +104,10 @@ export function Dashboard({ go }: { go: (page: Page) => void }) {
               <p className="font-semibold">{next.title}</p>
               <p className="flex items-center gap-1.5">
                 <CalendarDays className="size-4 shrink-0" />
-                {formatEventTime(next, group.timeZone)}
+                {next.endsAt &&
+                next.endsAt.slice(0, 10) !== next.startsAt.slice(0, 10)
+                  ? formatEventDays(next.startsAt, next.endsAt)
+                  : formatEventTime(next, group.timeZone)}
               </p>
               {next.location && (
                 <p className="flex items-center gap-1.5">

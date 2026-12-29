@@ -1,11 +1,21 @@
-import { useMutation } from "convex/react";
-import { Copy, LogOut, Plus, Share2, UserMinus } from "lucide-react";
-import { useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { Copy, ImagePlus, LogOut, Plus, Share2, UserMinus } from "lucide-react";
+import { useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { DeleteButton } from "../components/DeleteButton";
 import { Form } from "../components/Form";
 import { GroupForm } from "../components/GroupForm";
-import { Button, Card, Input, PageHeader } from "../components/ui";
+import {
+  Button,
+  Card,
+  ErrorText,
+  Input,
+  PageHeader,
+  Tabs,
+} from "../components/ui";
+import { ACCENTS, shrinkImage, uploadImage } from "../lib/appearance";
+import { COLOR_SCHEMES } from "../lib/colorScheme";
+import { copyText } from "../lib/clipboard";
 import { useGroup } from "../lib/group";
 import { useToast } from "../lib/toast";
 import { useSubmit } from "../lib/useSubmit";
@@ -19,19 +29,26 @@ export function Settings({
 }) {
   const { group, members, memberId } = useGroup();
   const toast = useToast();
+  const viewer = useQuery(api.users.viewer);
   const update = useMutation(api.groups.update);
   const addMember = useMutation(api.groups.addMember);
   const removeMember = useMutation(api.groups.removeMember);
+  const setAccent = useMutation(api.users.setAccent);
+  const setColorScheme = useMutation(api.users.setColorScheme);
+  const generateUploadUrl = useMutation(api.users.generateBackgroundUploadUrl);
+  const setBackground = useMutation(api.users.setBackground);
+  const removeBackground = useMutation(api.users.removeBackground);
   const { run, pending, error } = useSubmit();
+  const theme = useSubmit();
+  const background = useSubmit();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const link = `${location.origin}/?join=${group.inviteCode}`;
 
-  // The clipboard is unavailable on plain http, except on localhost.
   const copy = async (text: string, success: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await copyText(text)) {
       toast(success);
-    } catch {
+    } else {
       toast("Kopieren nicht möglich. Bitte markiere den Text.", "error");
     }
   };
@@ -148,6 +165,93 @@ export function Settings({
           success="Gruppe gespeichert"
           onSubmit={(values) => update({ memberId, ...values })}
         />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-semibold">Darstellung</h2>
+        <p className="text-sm text-slate-500">
+          Gilt für dein Konto auf allen Geräten.
+        </p>
+        <Tabs
+          tabs={COLOR_SCHEMES}
+          active={viewer?.colorScheme ?? "system"}
+          onChange={(scheme) =>
+            void theme.run(
+              () => setColorScheme({ colorScheme: scheme }),
+              "Design gespeichert",
+            )
+          }
+        />
+        <div className="grid grid-cols-3 gap-2">
+          {ACCENTS.map((a) => (
+            <Button
+              key={a.id}
+              variant="secondary"
+              aria-pressed={viewer?.accent === a.id}
+              className={
+                viewer?.accent === a.id
+                  ? "ring-2 ring-teal-700 ring-offset-2"
+                  : ""
+              }
+              disabled={theme.pending}
+              onClick={() =>
+                void theme.run(
+                  () => setAccent({ accent: a.id }),
+                  "Farbe gespeichert",
+                )
+              }
+            >
+              <span className={`size-4 rounded-full ${a.swatch}`} />
+              {a.label}
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Hintergrundbild</span>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              void background.run(async () => {
+                const blob = await shrinkImage(file);
+                const storageId = await uploadImage(blob, generateUploadUrl);
+                await setBackground({ storageId });
+              }, "Hintergrund gespeichert");
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              pending={background.pending}
+              onClick={() => fileInput.current?.click()}
+            >
+              <ImagePlus className="size-4" />
+              {viewer?.backgroundImage ? "Bild ersetzen" : "Bild wählen"}
+            </Button>
+            {viewer?.backgroundImage && (
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={background.pending}
+                onClick={() =>
+                  void background.run(
+                    () => removeBackground(),
+                    "Hintergrund entfernt",
+                  )
+                }
+              >
+                Entfernen
+              </Button>
+            )}
+          </div>
+          <ErrorText>{theme.error ?? background.error}</ErrorText>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-3">

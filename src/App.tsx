@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
+import { useColorScheme } from "./lib/colorScheme";
 import { GroupContext } from "./lib/group";
 import { PAGES, type Page } from "./lib/pages";
 import { useActiveMember } from "./lib/session";
@@ -41,6 +42,8 @@ function usePage() {
 
 export default function App() {
   const invited = new URLSearchParams(location.search).has("join");
+  const viewer = useQuery(api.users.viewer);
+  useColorScheme(viewer?.colorScheme ?? "system");
   return (
     <>
       <AuthLoading>
@@ -66,6 +69,11 @@ function Planner() {
   const [adding, setAdding] = useState(false);
   const viewer = useQuery(api.users.viewer);
   const groups = useQuery(api.groups.listMine);
+  const accent = viewer?.accent;
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent ?? "teal";
+  }, [accent]);
 
   if (groups === undefined || !viewer) return <FullPageLoading />;
 
@@ -103,6 +111,7 @@ function Planner() {
       }))}
       activeId={active.memberId}
       onSwitch={select}
+      backgroundImage={viewer.backgroundImage}
     >
       {/* The key resets all view state when switching groups. */}
       <GroupViews

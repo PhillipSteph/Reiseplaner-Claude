@@ -2,7 +2,7 @@
 	encode gzip
 
 	# Only what the app needs. The backend's admin API stays unreachable.
-	@convex path_regexp ^/api/(query|mutation|action|[^/]+/sync)$
+	@convex path_regexp ^/api/(query|mutation|action|[^/]+/sync|storage/[^/]+)$
 	handle @convex {
 		reverse_proxy {$BACKEND:backend:3210}
 	}

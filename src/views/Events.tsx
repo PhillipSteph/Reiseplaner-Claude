@@ -133,6 +133,7 @@ function EventForm({
   const { run, pending, error } = useSubmit();
   const [title, setTitle] = useState(event?.title ?? "");
   const [startsAt, setStartsAt] = useState(event?.startsAt ?? "");
+  const [endsAt, setEndsAt] = useState(event?.endsAt ?? "");
   // Empty means the trip's time zone.
   const [timeZone, setTimeZone] = useState(event?.timeZone ?? "");
   const [location, setLocation] = useState(event?.location ?? "");
@@ -144,6 +145,7 @@ function EventForm({
       title,
       // Some browsers append seconds.
       startsAt: startsAt.slice(0, 16),
+      endsAt: endsAt.slice(0, 16) || undefined,
       timeZone: timeZone || undefined,
       location,
       description,
@@ -176,6 +178,13 @@ function EventForm({
         value={startsAt}
         onChange={(e) => setStartsAt(e.target.value)}
         required
+      />
+      <Input
+        label="Ende (optional)"
+        type="datetime-local"
+        value={endsAt}
+        min={startsAt}
+        onChange={(e) => setEndsAt(e.target.value)}
       />
       <TimeZoneSelect
         label="Zeitzone (optional)"

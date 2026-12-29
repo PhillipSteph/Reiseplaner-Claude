@@ -18,3 +18,7 @@ work.
 
 <!-- To turn this off, run npx convex ai-files disable. -->
 <!-- END:convex-agent-rules -->
+
+## Deployment
+
+Nach jeder Code-Änderung wird die App mit `./deploy.sh` neu deployt. Details stehen in `.kiro/steering/deploy.md`.

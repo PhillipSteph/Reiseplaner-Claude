@@ -5,6 +5,7 @@ export type BalanceExpense<Id extends string> = {
   amountCents: number;
   paidBy: Id;
   participantIds: readonly Id[];
+  shares?: readonly { memberId: Id; cents: number }[];
 };
 
 export type Repayment<Id extends string> = {
@@ -62,11 +63,9 @@ export function computeBalances<Id extends string>(
     const payer = balanceOf(expense.paidBy);
     payer.paidCents += expense.amountCents;
     payer.netCents += expense.amountCents;
-    const shares = splitCents(
-      expense.amountCents,
-      expense.participantIds,
-      expense._id,
-    );
+    const shares = expense.shares
+      ? new Map<Id, number>(expense.shares.map((s) => [s.memberId, s.cents]))
+      : splitCents(expense.amountCents, expense.participantIds, expense._id);
     for (const [id, share] of shares) {
       const balance = balanceOf(id);
       balance.shareCents += share;

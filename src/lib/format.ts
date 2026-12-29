@@ -49,12 +49,32 @@ export const formatDateTime = (value: string) =>
     year: "numeric",
   })}, ${value.slice(11)} Uhr`;
 
+/** Only the days of a multi-day event, without the times. */
+export function formatEventDays(start: string, end: string) {
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  };
+  return `${formatDate(start, options)} – ${formatDate(end, options)}`;
+}
+
+function formatRange(start: string, end: string) {
+  if (start.slice(0, 10) === end.slice(0, 10)) {
+    return `${formatDateTime(start)} – ${end.slice(11)} Uhr`;
+  }
+  return `${formatDateTime(start)} – ${formatDateTime(end)}`;
+}
+
 /** Names the time zone only if it differs from the trip's. */
 export function formatEventTime(
-  event: { startsAt: string; timeZone?: string },
+  event: { startsAt: string; endsAt?: string; timeZone?: string },
   groupZone: string | undefined,
 ) {
-  const time = formatDateTime(event.startsAt);
+  const time = event.endsAt
+    ? formatRange(event.startsAt, event.endsAt)
+    : formatDateTime(event.startsAt);
   return event.timeZone && event.timeZone !== groupZone
     ? `${time} (Ortszeit ${zoneCity(event.timeZone)})`
     : time;

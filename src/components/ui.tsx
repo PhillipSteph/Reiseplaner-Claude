@@ -74,7 +74,7 @@ export function Card({
 }
 
 export const inputClass =
-  "w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base focus:border-teal-600 focus:outline-2 focus:outline-teal-600/30 dark:border-slate-700 dark:bg-slate-950";
+  "block w-full min-w-0 max-w-full appearance-none min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base focus:border-teal-600 focus:outline-2 focus:outline-teal-600/30 dark:border-slate-700 dark:bg-slate-950";
 
 export function Field({
   label,
@@ -84,7 +84,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
       {label}
       {children}
     </label>

@@ -10,6 +10,27 @@ export const expenseCategory = v.union(
   v.literal("other"),
 );
 
+export const accentColor = v.union(
+  v.literal("teal"),
+  v.literal("blue"),
+  v.literal("violet"),
+  v.literal("rose"),
+  v.literal("orange"),
+  v.literal("green"),
+);
+
+export const colorScheme = v.union(
+  v.literal("system"),
+  v.literal("light"),
+  v.literal("dark"),
+);
+
+// What one person pays of an expense, in cents. Only set for individual splits.
+export const expenseShare = v.object({
+  memberId: v.id("members"),
+  cents: v.number(),
+});
+
 export const checklistItem = v.object({
   id: v.string(),
   text: v.string(),
@@ -17,8 +38,12 @@ export const checklistItem = v.object({
 });
 
 export default defineSchema({
-  // Accounts created by Convex Auth.
-  users: defineTable({}),
+  // Accounts created by Convex Auth. Appearance is per account.
+  users: defineTable({
+    accent: v.optional(accentColor),
+    colorScheme: v.optional(colorScheme),
+    backgroundImage: v.optional(v.id("_storage")),
+  }),
 
   groups: defineTable({
     name: v.string(),
@@ -51,8 +76,9 @@ export default defineSchema({
     date: v.string(), // "YYYY-MM-DD"
     category: v.optional(expenseCategory),
     paidBy: v.id("members"),
-    // Split equally between these members.
+    // Split equally between these members, unless `shares` is set.
     participantIds: v.array(v.id("members")),
+    shares: v.optional(v.array(expenseShare)),
   }).index("by_groupId_and_date", ["groupId", "date"]),
 
   // Money paid back from one member to another, outside of the app.
@@ -69,6 +95,8 @@ export default defineSchema({
     title: v.string(),
     // Local time as "YYYY-MM-DDTHH:mm" in `timeZone`.
     startsAt: v.string(),
+    // Same format and time zone as `startsAt`. Unset for single moments.
+    endsAt: v.optional(v.string()),
     // Only set if it differs from the group's time zone.
     timeZone: v.optional(v.string()),
     location: v.optional(v.string()),

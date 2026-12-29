@@ -75,7 +75,13 @@ export function Expenses() {
               <p className="text-sm">
                 <span className="font-medium">{nameOf(expense.paidBy)}</span>{" "}
                 hat bezahlt · für{" "}
-                {expense.participantIds.map(nameOf).join(", ")}
+                {expense.shares
+                  ? expense.shares
+                      .map(
+                        (s) => `${nameOf(s.memberId)} ${formatCents(s.cents)}`,
+                      )
+                      .join(", ")
+                  : expense.participantIds.map(nameOf).join(", ")}
               </p>
               <div className="flex">
                 <IconButton
