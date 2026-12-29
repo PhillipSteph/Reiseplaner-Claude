@@ -9,7 +9,16 @@
  */
 
 import type * as auth from "../auth.js";
-import type * as myFunctions from "../myFunctions.js";
+import type * as balances from "../balances.js";
+import type * as events from "../events.js";
+import type * as expenses from "../expenses.js";
+import type * as groups from "../groups.js";
+import type * as model_access from "../model/access.js";
+import type * as model_balances from "../model/balances.js";
+import type * as model_time from "../model/time.js";
+import type * as model_validation from "../model/validation.js";
+import type * as notes from "../notes.js";
+import type * as settlements from "../settlements.js";
 import type * as users from "../users.js";
 
 import type {
@@ -20,7 +29,16 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
-  myFunctions: typeof myFunctions;
+  balances: typeof balances;
+  events: typeof events;
+  expenses: typeof expenses;
+  groups: typeof groups;
+  "model/access": typeof model_access;
+  "model/balances": typeof model_balances;
+  "model/time": typeof model_time;
+  "model/validation": typeof model_validation;
+  notes: typeof notes;
+  settlements: typeof settlements;
   users: typeof users;
 }>;
 

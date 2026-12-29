@@ -1,4 +1,6 @@
-import { internalMutation } from "./_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { components } from "./_generated/api";
+import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
 // Creates a `users` row for a new account and returns its id. Convex Auth
@@ -14,5 +16,19 @@ export const createUser = internalMutation({
   returns: v.id("users"),
   handler: async (ctx) => {
     return await ctx.db.insert("users", {});
+  },
+});
+
+/** The signed-in account. */
+export const viewer = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const username = await ctx.runQuery(
+      components.authUsername.public.getUsername,
+      { userId },
+    );
+    return { username };
   },
 });

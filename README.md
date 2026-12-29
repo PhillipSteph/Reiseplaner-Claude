@@ -1,43 +1,65 @@
-# Welcome to your Convex + React (Vite) + Convex Auth app
+# Reiseplaner
 
-This is a [Convex](https://convex.dev/) project created with [`npm create convex`](https://www.npmjs.com/package/create-convex).
+Gemeinsame Reiseplanung als PWA: Gruppen mit Einladungs-Code, Ausgaben mit
+Abrechnung und Rückzahlungen, Events, Notizen mit Checklisten.
 
-After the initial setup (<2 minutes) you'll have a working full-stack app using:
+Vite, React, TypeScript, Tailwind CSS und Convex.
 
-- Convex as your backend (database, server logic)
-- [React](https://react.dev/) as your frontend (web page interactivity)
-- [Vite](https://vitest.dev/) for optimized web hosting
-- [Tailwind](https://tailwindcss.com/) for building great looking UI
-- [Convex Auth](https://docs.convex.dev/auth/convex-auth) for authentication (username + password sign-in)
+## Auf einem Server betreiben
 
-## Get started
+Benötigt Docker mit Compose. Den Projektordner auf den Server kopieren und dort:
 
-If you just cloned this codebase and didn't use `npm create convex`, run:
+```
+sudo ./deploy.sh
+```
+
+Die App läuft danach auf `http://<IP-des-Servers>:8080`. Für einen anderen Port
+eine Datei `.env` mit `WEB_PORT=9000` anlegen. Nach Änderungen am Code dasselbe
+Skript erneut ausführen, die Daten bleiben erhalten.
+
+- Nur der Web-Port ist freigegeben. Datenbank und Verwaltungsschnittstelle sind
+  von außen nicht erreichbar.
+- Docker umgeht Firewalls wie `ufw`: Der Port ist sofort im Netzwerk offen.
+- Die Daten liegen im Docker-Volume `reiseplaner_data`. `docker compose down`
+  behält sie, `docker compose down -v` **löscht sie**. Es gibt keine
+  automatische Sicherung.
+
+## Vor einer Freigabe ins Internet
+
+- **HTTPS einrichten**, sonst werden Passwörter unverschlüsselt übertragen. Mit
+  einer Domain, die auf den Server zeigt: in `docker-compose.yml` bei `web`
+  `SITE_ADDRESS=reise.example.de` setzen, als Ports `80:80` und `443:443`
+  freigeben und ein Volume für `/data` ergänzen (dort liegen die Zertifikate).
+  Caddy holt das Zertifikat dann selbst.
+- Jeder, der die Seite erreicht, kann ein Konto erstellen. Gruppen sieht man nur
+  mit Einladungs-Code.
+- Ein vergessenes Passwort kann man nicht zurücksetzen.
+
+## Entwickeln
 
 ```
 npm install
 npm run dev
 ```
 
-If you're reading this README on GitHub and want to use this template, run:
+Die Entwicklungsdatenbank ist von der auf dem Server getrennt.
 
-```
-npm create convex@latest -- -t react-vite-convexauth
-```
+## Aufbau
 
-This template signs users in with a username and a password. To add other login methods, such as GitHub, Google, Apple, passkeys or email + password, see the login provider guides in the [Convex Auth docs](https://docs.convex.dev/auth/convex-auth).
+- `convex/schema.ts` – Datenbankschema
+- `convex/*.ts` – Queries und Mutations je Bereich
+- `convex/model/balances.ts` – Saldo- und Ausgleichsberechnung in ganzen Cent
+- `convex/model/access.ts` – Zugriffsprüfung
+- `src/views/` – die Seiten der App
 
-## Learn more
+## Anmeldung
 
-To learn more about developing your project with Convex, check out:
+Benutzername und Passwort über Convex Auth. Jedes Mitglied gehört zu einem Konto
+(`members.userId`); die Prüfung steht in `convex/model/access.ts`. Personen, die
+nur mit Namen eingetragen wurden, können beim Beitritt mit dem Einladungs-Code
+übernommen werden.
 
-- The [Tour of Convex](https://docs.convex.dev/get-started) for a thorough introduction to Convex principles.
-- The rest of [Convex docs](https://docs.convex.dev/) to learn about all Convex features.
-- [Stack](https://stack.convex.dev/) for in-depth articles on advanced topics.
+## PWA
 
-## Join the community
-
-Join thousands of developers building full-stack apps with Convex:
-
-- Join the [Convex Discord community](https://convex.dev/community) to get help in real-time.
-- Follow [Convex on GitHub](https://github.com/convex/), star and contribute to the open-source implementation of Convex.
+Der Service Worker und die Installation auf dem Handy setzen HTTPS voraus. Über
+`http://` im Heimnetz läuft die App als normale Webseite.

@@ -1,0 +1,48 @@
+name: reiseplaner
+
+services:
+  # Database and server functions. Not reachable from outside: "web" forwards
+  # the app's requests.
+  backend:
+    image: ghcr.io/convex/convex-backend:latest
+    restart: unless-stopped
+    stop_grace_period: 10s
+    stop_signal: SIGINT
+    volumes:
+      - data:/convex/data
+    environment:
+      - DISABLE_BEACON=true
+      # How the backend reaches itself, e.g. to verify sign-in tokens. Browsers
+      # never use these addresses, so they stay the same on every server.
+      - CONVEX_CLOUD_ORIGIN=http://127.0.0.1:3210
+      - CONVEX_SITE_ORIGIN=http://127.0.0.1:3211
+    healthcheck:
+      test: curl -f http://localhost:3210/version
+      interval: 5s
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    environment:
+      - SITE_ADDRESS=:80
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # One-off job, started by deploy.sh.
+  deploy:
+    build:
+      context: .
+      target: deploy
+    profiles: [tools]
+    environment:
+      - CONVEX_SELF_HOSTED_URL=http://backend:3210
+      - CONVEX_SELF_HOSTED_ADMIN_KEY
+
+volumes:
+  data:
