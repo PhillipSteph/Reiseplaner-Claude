@@ -35,7 +35,7 @@ export const viewer = query({
     return {
       username,
       accent: user?.accent ?? "teal",
-      colorScheme: user?.colorScheme ?? "system",
+      colorScheme: user?.colorScheme ?? "light",
       backgroundImage: user?.backgroundImage ?? null,
     };
   },

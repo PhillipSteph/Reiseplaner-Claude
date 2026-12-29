@@ -174,7 +174,7 @@ export function Settings({
         </p>
         <Tabs
           tabs={COLOR_SCHEMES}
-          active={viewer?.colorScheme ?? "system"}
+          active={viewer?.colorScheme ?? "light"}
           onChange={(scheme) =>
             void theme.run(
               () => setColorScheme({ colorScheme: scheme }),

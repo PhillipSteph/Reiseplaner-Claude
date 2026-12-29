@@ -26,7 +26,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-default disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-default disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       disabled={disabled || pending}
       {...props}
     >
@@ -66,7 +66,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900 ${className}`}
+      className={`animate-fade-up rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900 ${className}`}
     >
       {children}
     </div>
@@ -143,6 +143,22 @@ export function EmptyState({
       <p className="font-semibold">{title}</p>
       {children && <p className="text-sm text-slate-500">{children}</p>}
     </Card>
+  );
+}
+
+/**
+ * Keeps its content mounted while hidden, so the data stays loaded and switching
+ * back shows it at once. Same spacing as a page, so the cards keep their gaps.
+ */
+export function Pane({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={active ? "flex flex-col gap-4" : "hidden"}>{children}</div>
   );
 }
 

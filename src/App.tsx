@@ -9,7 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { Layout } from "./components/Layout";
-import { Loading } from "./components/ui";
+import { Loading, Pane } from "./components/ui";
 import { useColorScheme } from "./lib/colorScheme";
 import { GroupContext } from "./lib/group";
 import { PAGES, type Page } from "./lib/pages";
@@ -43,7 +43,7 @@ function usePage() {
 export default function App() {
   const invited = new URLSearchParams(location.search).has("join");
   const viewer = useQuery(api.users.viewer);
-  useColorScheme(viewer?.colorScheme ?? "system");
+  useColorScheme(viewer?.colorScheme ?? "light");
   return (
     <>
       <AuthLoading>
@@ -143,15 +143,25 @@ function GroupViews({
   // `null` only occurs briefly, until the group list has caught up.
   if (!data) return <Loading />;
 
+  // All pages stay mounted and only the active one is shown. Their data stays
+  // loaded and live, so switching pages shows the content at once.
   return (
     <GroupContext.Provider value={data}>
-      {page === "dashboard" && <Dashboard go={go} />}
-      {page === "expenses" && <Expenses />}
-      {page === "events" && <Events />}
-      {page === "notes" && <Notes />}
-      {page === "settings" && (
+      <Pane active={page === "dashboard"}>
+        <Dashboard go={go} />
+      </Pane>
+      <Pane active={page === "expenses"}>
+        <Expenses />
+      </Pane>
+      <Pane active={page === "events"}>
+        <Events />
+      </Pane>
+      <Pane active={page === "notes"}>
+        <Notes />
+      </Pane>
+      <Pane active={page === "settings"}>
         <Settings onAddGroup={onAddGroup} onSignOut={onSignOut} />
-      )}
+      </Pane>
     </GroupContext.Provider>
   );
 }
