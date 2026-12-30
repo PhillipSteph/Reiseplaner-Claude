@@ -17,6 +17,7 @@ import {
   Loading,
   PageHeader,
 } from "../components/ui";
+import { onCardTap } from "../lib/cardTap";
 import { errorMessage } from "../lib/errors";
 import { useGroup } from "../lib/group";
 import { useToast } from "../lib/toast";
@@ -33,6 +34,8 @@ export function Notes() {
   const { memberId } = useGroup();
   const notes = useQuery(api.notes.list, { memberId });
   const [editing, setEditing] = useState<Doc<"notes"> | "new" | null>(null);
+  const [shown, setShown] = useState<Doc<"notes">["_id"] | null>(null);
+  const shownNote = notes?.find((note) => note._id === shown);
 
   return (
     <>
@@ -57,10 +60,22 @@ export function Notes() {
             <NoteCard
               key={note._id}
               note={note}
+              onOpen={() => setShown(note._id)}
               onEdit={() => setEditing(note)}
             />
           ))}
         </div>
+      )}
+      {shownNote && (
+        <Modal title={shownNote.title} onClose={() => setShown(null)}>
+          <NoteDetail
+            note={shownNote}
+            onEdit={() => {
+              setShown(null);
+              setEditing(shownNote);
+            }}
+          />
+        </Modal>
       )}
       {editing && (
         <Modal
@@ -79,9 +94,11 @@ export function Notes() {
 
 function NoteCard({
   note,
+  onOpen,
   onEdit,
 }: {
   note: Doc<"notes">;
+  onOpen: () => void;
   onEdit: () => void;
 }) {
   const { memberId } = useGroup();
@@ -105,7 +122,7 @@ function NoteCard({
   };
 
   return (
-    <Card className="flex flex-col gap-2">
+    <Card className="flex flex-col gap-2" onClick={onCardTap(onOpen)}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 break-words">
           <h2 className="text-lg font-semibold">{note.title}</h2>
@@ -126,14 +143,17 @@ function NoteCard({
         </div>
       </div>
       {note.content && (
-        <p className="text-sm break-words whitespace-pre-wrap">
+        <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">
           {note.content}
         </p>
       )}
       <ul>
-        {note.items.map((item) => (
+        {note.items.slice(0, 3).map((item) => (
           <ChecklistItem key={item.id} note={note} item={item} />
         ))}
+        {note.items.length > 3 && (
+          <li className="text-sm font-semibold text-slate-500">…</li>
+        )}
       </ul>
       <form
         className="flex gap-2"
@@ -155,6 +175,41 @@ function NoteCard({
         </Button>
       </form>
     </Card>
+  );
+}
+
+function NoteDetail({
+  note,
+  onEdit,
+}: {
+  note: Doc<"notes">;
+  onEdit: () => void;
+}) {
+  const done = note.items.filter((i) => i.done).length;
+  return (
+    <div className="flex flex-col gap-4">
+      {note.content && (
+        <p className="text-sm break-words whitespace-pre-wrap">
+          {note.content}
+        </p>
+      )}
+      {note.items.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-slate-500">
+            {done} von {note.items.length} erledigt
+          </p>
+          <ul>
+            {note.items.map((item) => (
+              <ChecklistItem key={item.id} note={note} item={item} />
+            ))}
+          </ul>
+        </div>
+      )}
+      <Button variant="secondary" onClick={onEdit}>
+        <Pencil className="size-4" />
+        Bearbeiten
+      </Button>
+    </div>
   );
 }
 

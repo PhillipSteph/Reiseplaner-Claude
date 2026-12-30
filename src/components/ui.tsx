@@ -2,6 +2,7 @@ import { CircleAlert, LoaderCircle, type LucideIcon } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
+  MouseEvent,
   ReactNode,
 } from "react";
 
@@ -60,13 +61,16 @@ export function IconButton({
 export function Card({
   children,
   className = "",
+  onClick,
 }: {
   children: ReactNode;
   className?: string;
+  onClick?: (e: MouseEvent<HTMLDivElement>) => void;
 }) {
   return (
     <div
-      className={`animate-fade-up rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900 ${className}`}
+      onClick={onClick}
+      className={`animate-fade-up rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900 ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       {children}
     </div>

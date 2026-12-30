@@ -252,6 +252,48 @@ export const update = mutation({
   },
 });
 
+export const generateBackgroundUploadUrl = mutation({
+  args: { memberId: v.id("members") },
+  returns: v.string(),
+  handler: async (ctx, args) => {
+    await requireMember(ctx, args.memberId);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const setBackground = mutation({
+  args: { memberId: v.id("members"), storageId: v.id("_storage") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireMember(ctx, args.memberId);
+    if ((await ctx.storage.getMetadata(args.storageId)) === null) {
+      throw new ConvexError("Das Bild wurde nicht hochgeladen.");
+    }
+    const group = await ctx.db.get("groups", me.groupId);
+    if (group?.backgroundImage && group.backgroundImage !== args.storageId) {
+      await ctx.storage.delete(group.backgroundImage);
+    }
+    await ctx.db.patch("groups", me.groupId, {
+      backgroundImage: args.storageId,
+    });
+    return null;
+  },
+});
+
+export const removeBackground = mutation({
+  args: { memberId: v.id("members") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireMember(ctx, args.memberId);
+    const group = await ctx.db.get("groups", me.groupId);
+    if (group?.backgroundImage) {
+      await ctx.storage.delete(group.backgroundImage);
+    }
+    await ctx.db.patch("groups", me.groupId, { backgroundImage: undefined });
+    return null;
+  },
+});
+
 export const addMember = mutation({
   args: { memberId: v.id("members"), name: v.string() },
   handler: async (ctx, args) => {

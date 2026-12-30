@@ -35,9 +35,9 @@ export function Settings({
   const removeMember = useMutation(api.groups.removeMember);
   const setAccent = useMutation(api.users.setAccent);
   const setColorScheme = useMutation(api.users.setColorScheme);
-  const generateUploadUrl = useMutation(api.users.generateBackgroundUploadUrl);
-  const setBackground = useMutation(api.users.setBackground);
-  const removeBackground = useMutation(api.users.removeBackground);
+  const generateUploadUrl = useMutation(api.groups.generateBackgroundUploadUrl);
+  const setBackground = useMutation(api.groups.setBackground);
+  const removeBackground = useMutation(api.groups.removeBackground);
   const { run, pending, error } = useSubmit();
   const theme = useSubmit();
   const background = useSubmit();
@@ -165,6 +165,56 @@ export function Settings({
           success="Gruppe gespeichert"
           onSubmit={(values) => update({ memberId, ...values })}
         />
+        <div className="flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <span className="text-sm font-medium">
+            Hintergrundbild für die Übersicht
+          </span>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              void background.run(async () => {
+                const blob = await shrinkImage(file);
+                const storageId = await uploadImage(blob, () =>
+                  generateUploadUrl({ memberId }),
+                );
+                await setBackground({ memberId, storageId });
+              }, "Hintergrund gespeichert");
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              pending={background.pending}
+              onClick={() => fileInput.current?.click()}
+            >
+              <ImagePlus className="size-4" />
+              {group.backgroundImage ? "Bild ersetzen" : "Bild wählen"}
+            </Button>
+            {group.backgroundImage && (
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={background.pending}
+                onClick={() =>
+                  void background.run(
+                    () => removeBackground({ memberId }),
+                    "Hintergrund entfernt",
+                  )
+                }
+              >
+                Entfernen
+              </Button>
+            )}
+          </div>
+          <ErrorText>{background.error}</ErrorText>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-3">
@@ -206,52 +256,7 @@ export function Settings({
             </Button>
           ))}
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Hintergrundbild</span>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              void background.run(async () => {
-                const blob = await shrinkImage(file);
-                const storageId = await uploadImage(blob, generateUploadUrl);
-                await setBackground({ storageId });
-              }, "Hintergrund gespeichert");
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              className="flex-1"
-              pending={background.pending}
-              onClick={() => fileInput.current?.click()}
-            >
-              <ImagePlus className="size-4" />
-              {viewer?.backgroundImage ? "Bild ersetzen" : "Bild wählen"}
-            </Button>
-            {viewer?.backgroundImage && (
-              <Button
-                variant="secondary"
-                className="flex-1"
-                disabled={background.pending}
-                onClick={() =>
-                  void background.run(
-                    () => removeBackground(),
-                    "Hintergrund entfernt",
-                  )
-                }
-              >
-                Entfernen
-              </Button>
-            )}
-          </div>
-          <ErrorText>{theme.error ?? background.error}</ErrorText>
-        </div>
+        <ErrorText>{theme.error}</ErrorText>
       </Card>
 
       <Card className="flex flex-col gap-3">

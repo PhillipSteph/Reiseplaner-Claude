@@ -42,7 +42,6 @@ export default defineSchema({
   users: defineTable({
     accent: v.optional(accentColor),
     colorScheme: v.optional(colorScheme),
-    backgroundImage: v.optional(v.id("_storage")),
   }),
 
   groups: defineTable({
@@ -53,6 +52,8 @@ export default defineSchema({
     endDate: v.string(),
     // IANA name of the destination, e.g. "Asia/Tokyo".
     timeZone: v.optional(v.string()),
+    // Shown as the background of the dashboard card.
+    backgroundImage: v.optional(v.id("_storage")),
     inviteCode: v.string(),
   }).index("by_inviteCode", ["inviteCode"]),
 

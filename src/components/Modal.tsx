@@ -27,7 +27,7 @@ export function Modal({
         e.preventDefault();
         onClose();
       }}
-      className="animate-sheet-up m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl bg-white p-5 text-inherit backdrop:bg-black/50 md:m-auto md:max-w-lg md:rounded-3xl dark:bg-slate-900"
+      className="animate-sheet-up m-0 mt-auto max-h-[92dvh] w-full overflow-y-auto max-w-none rounded-t-3xl bg-white p-5 text-inherit backdrop:bg-black/50 md:m-auto md:max-w-lg md:rounded-3xl dark:bg-slate-900"
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{title}</h2>

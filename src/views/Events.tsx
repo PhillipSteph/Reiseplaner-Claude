@@ -19,11 +19,19 @@ import {
   PageHeader,
   Tabs,
 } from "../components/ui";
-import { formatEventTime } from "../lib/format";
+import { onCardTap } from "../lib/cardTap";
+import { formatEventDays, formatEventTime } from "../lib/format";
 import { useGroup } from "../lib/group";
 import { useKeepPrevious, useNow } from "../lib/hooks";
 import { zoneCity } from "../lib/timeZones";
 import { useSubmit } from "../lib/useSubmit";
+
+function whenOf(event: Doc<"events">, zone: string | undefined) {
+  return event.endsAt &&
+    event.endsAt.slice(0, 10) !== event.startsAt.slice(0, 10)
+    ? formatEventDays(event.startsAt, event.endsAt)
+    : formatEventTime(event, zone);
+}
 
 export function Events() {
   const { group, memberId } = useGroup();
@@ -34,6 +42,10 @@ export function Events() {
   const remove = useMutation(api.events.remove);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [editing, setEditing] = useState<Doc<"events"> | "new" | null>(null);
+  const [shown, setShown] = useState<Doc<"events">["_id"] | null>(null);
+  const shownEvent = events
+    ? [...events.upcoming, ...events.past].find((e) => e._id === shown)
+    : undefined;
 
   return (
     <>
@@ -68,13 +80,13 @@ export function Events() {
         />
       ) : (
         events[tab].map((event) => (
-          <Card key={event._id}>
+          <Card key={event._id} onClick={onCardTap(() => setShown(event._id))}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 break-words">
                 <p className="text-sm font-medium text-teal-700 dark:text-teal-400">
-                  {formatEventTime(event, group.timeZone)}
+                  {whenOf(event, group.timeZone)}
                 </p>
-                <p className="text-lg font-semibold">{event.title}</p>
+                <h2 className="text-lg font-semibold">{event.title}</h2>
                 {event.location && (
                   <p className="flex items-center gap-1.5 text-sm text-slate-500">
                     <MapPin className="size-4 shrink-0" />
@@ -97,7 +109,7 @@ export function Events() {
               </div>
             </div>
             {event.description && (
-              <p className="mt-2 text-sm break-words whitespace-pre-wrap">
+              <p className="mt-2 line-clamp-3 text-sm break-words whitespace-pre-wrap">
                 {event.description}
               </p>
             )}
@@ -105,6 +117,36 @@ export function Events() {
         ))
       )}
 
+      {shownEvent && (
+        <Modal title={shownEvent.title} onClose={() => setShown(null)}>
+          <div className="flex flex-col gap-4">
+            <p className="text-sm font-medium text-teal-700 dark:text-teal-400">
+              {whenOf(shownEvent, group.timeZone)}
+            </p>
+            {shownEvent.location && (
+              <p className="flex items-center gap-1.5 text-sm text-slate-500">
+                <MapPin className="size-4 shrink-0" />
+                {shownEvent.location}
+              </p>
+            )}
+            {shownEvent.description && (
+              <p className="text-sm break-words whitespace-pre-wrap">
+                {shownEvent.description}
+              </p>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setShown(null);
+                setEditing(shownEvent);
+              }}
+            >
+              <Pencil className="size-4" />
+              Bearbeiten
+            </Button>
+          </div>
+        </Modal>
+      )}
       {editing && (
         <Modal
           title={editing === "new" ? "Neues Event" : "Event bearbeiten"}

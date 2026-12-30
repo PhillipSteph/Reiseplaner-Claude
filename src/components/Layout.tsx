@@ -10,8 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Id } from "../../convex/_generated/dataModel";
-import { storageUrl } from "../lib/appearance";
 import type { Page } from "../lib/pages";
 import { inputClass } from "./ui";
 
@@ -29,7 +27,6 @@ export function Layout({
   groups,
   activeId,
   onSwitch,
-  backgroundImage,
   children,
 }: {
   page: Page;
@@ -37,7 +34,6 @@ export function Layout({
   groups: { memberId: string; label: string }[];
   activeId: string;
   onSwitch: (memberId: string) => void;
-  backgroundImage: Id<"_storage"> | null;
   children: ReactNode;
 }) {
   const connection = useConvexConnectionState();
@@ -82,15 +78,6 @@ export function Layout({
 
   return (
     <div className="min-h-dvh md:flex">
-      {backgroundImage && (
-        <div
-          aria-hidden
-          className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url("${storageUrl(backgroundImage)}")` }}
-        >
-          <div className="absolute inset-0 bg-slate-100/75 dark:bg-slate-950/80" />
-        </div>
-      )}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r border-slate-200 bg-white p-4 md:flex dark:border-slate-800 dark:bg-slate-900">
         <p className="flex items-center gap-2 text-xl font-bold">
           <Plane className="size-6 text-teal-700 dark:text-teal-400" />

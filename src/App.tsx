@@ -111,7 +111,6 @@ function Planner() {
       }))}
       activeId={active.memberId}
       onSwitch={select}
-      backgroundImage={viewer.backgroundImage}
     >
       {/* The key resets all view state when switching groups. */}
       <GroupViews

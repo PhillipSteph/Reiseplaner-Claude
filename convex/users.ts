@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { components } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { requireUserId } from "./model/access";
 import { accentColor, colorScheme } from "./schema";
 
@@ -36,7 +36,6 @@ export const viewer = query({
       username,
       accent: user?.accent ?? "teal",
       colorScheme: user?.colorScheme ?? "light",
-      backgroundImage: user?.backgroundImage ?? null,
     };
   },
 });
@@ -57,46 +56,6 @@ export const setColorScheme = mutation({
   handler: async (ctx, { colorScheme }) => {
     const userId = await requireUserId(ctx);
     await ctx.db.patch("users", userId, { colorScheme });
-    return null;
-  },
-});
-
-export const generateBackgroundUploadUrl = mutation({
-  args: {},
-  returns: v.string(),
-  handler: async (ctx) => {
-    await requireUserId(ctx);
-    return await ctx.storage.generateUploadUrl();
-  },
-});
-
-export const setBackground = mutation({
-  args: { storageId: v.id("_storage") },
-  returns: v.null(),
-  handler: async (ctx, { storageId }) => {
-    const userId = await requireUserId(ctx);
-    if ((await ctx.storage.getMetadata(storageId)) === null) {
-      throw new ConvexError("Das Bild wurde nicht hochgeladen.");
-    }
-    const user = await ctx.db.get("users", userId);
-    if (user?.backgroundImage && user.backgroundImage !== storageId) {
-      await ctx.storage.delete(user.backgroundImage);
-    }
-    await ctx.db.patch("users", userId, { backgroundImage: storageId });
-    return null;
-  },
-});
-
-export const removeBackground = mutation({
-  args: {},
-  returns: v.null(),
-  handler: async (ctx) => {
-    const userId = await requireUserId(ctx);
-    const user = await ctx.db.get("users", userId);
-    if (user?.backgroundImage) {
-      await ctx.storage.delete(user.backgroundImage);
-    }
-    await ctx.db.patch("users", userId, { backgroundImage: undefined });
     return null;
   },
 });

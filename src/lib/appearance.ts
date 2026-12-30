@@ -24,8 +24,11 @@ export function storageUrl(id: Id<"_storage">) {
 // and swap in the address the app was loaded from.
 export function uploadUrl(url: string) {
   const target = new URL(url);
-  target.protocol = new URL(base()).protocol;
-  target.host = new URL(base()).host;
+  const app = new URL(base());
+  target.protocol = app.protocol;
+  target.hostname = app.hostname;
+  // Also clears the backend's internal port, which is not reachable from outside.
+  target.port = app.port;
   return target.toString();
 }
 

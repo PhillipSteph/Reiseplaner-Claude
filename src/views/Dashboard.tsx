@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, MapPin, PlaneTakeoff } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { DEFAULT_TIME_ZONE, wallTime } from "../../convex/model/time";
 import { Card, Loading, PageHeader } from "../components/ui";
+import { storageUrl } from "../lib/appearance";
 import {
   daysBetween,
   formatCents,
@@ -47,17 +48,34 @@ export function Dashboard({ go }: { go: (page: Page) => void }) {
     <>
       <PageHeader title={`Hallo ${me.name}`} />
 
-      <Card className="bg-linear-to-br from-teal-700 to-sky-700 text-white dark:bg-transparent">
-        <p className="flex items-center gap-2 text-sm opacity-90">
-          <PlaneTakeoff className="size-4" />
-          {group.destination}
-        </p>
-        <p className="mt-2 text-2xl font-bold">
-          {countdown(today, group.startDate, group.endDate)}
-        </p>
-        <p className="mt-1 text-sm opacity-90">
-          {formatDate(group.startDate)} – {formatDate(group.endDate)}
-        </p>
+      <Card className="relative overflow-hidden bg-linear-to-br from-teal-700 to-sky-700 text-white dark:bg-transparent">
+        {group.backgroundImage && (
+          <>
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-cover bg-center"
+              style={{
+                backgroundImage: `url("${storageUrl(group.backgroundImage)}")`,
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-linear-to-br from-teal-700/80 to-sky-700/80"
+            />
+          </>
+        )}
+        <div className="relative">
+          <p className="flex items-center gap-2 text-sm opacity-90">
+            <PlaneTakeoff className="size-4" />
+            {group.destination}
+          </p>
+          <p className="mt-2 text-2xl font-bold">
+            {countdown(today, group.startDate, group.endDate)}
+          </p>
+          <p className="mt-1 text-sm opacity-90">
+            {formatDate(group.startDate)} – {formatDate(group.endDate)}
+          </p>
+        </div>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
